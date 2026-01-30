@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>FTC Path Visualizer</title>
+  <style>
+    canvas {
+      border: 2px solid #333;
+      display: block;
+      margin: 1em auto;
+      background: #eee;
+    }
+    .hidden-file-input, button {
+      display: block;
+      margin: 1em auto;
+      font-size: 1.1em;
+      padding: 0.3em 1em;
+    }
+  </style>
+</head>
+<body>
+
+  <input type="file" class="hidden-file-input" accept=".json" />
+  <button id="replayBtn" disabled>Replay</button>
+  <canvas id="field" width="650" height="650"></canvas>
+
+  <script>
+  const hiddenInput = document.querySelector('.hidden-file-input');
+  const replayBtn = document.getElementById('replayBtn');
+  const canvas = document.getElementById("field");
+  const ctx = canvas.getContext("2d");
+
+  const FIELD_SIZE = 650;
+  const INCH_TO_PIXEL = FIELD_SIZE / 144; 
+
+  const field = new Image();
+  const robot = new Image();
+
+  let path = [];
+  let frame = 0;
+  let animationRunning = false;
+  let animationStartTime = null;
+
+  function init() {
+    field.src = "Field.png";
+    robot.src = "Robot.png";
+
+    Promise.all([
+      new Promise(resolve => field.onload = resolve),
+      new Promise(resolve => robot.onload = resolve)
+    ]).then(() => {
+      requestAnimationFrame(draw);
+    });
+  }
+
+  function draw(timestamp) {
+    ctx.clearRect(0, 0, FIELD_SIZE, FIELD_SIZE);
+    ctx.drawImage(field, 0, 0, FIELD_SIZE, FIELD_SIZE);
+
+    const robotSize = FIELD_SIZE * 0.125;
+
+    if (animationRunning && path.length > 0) {
+      if (animationStartTime === null) {
+        animationStartTime = timestamp;
+      }
+
+      const elapsed = timestamp - animationStartTime;
+
+      while (frame < path.length - 1 && elapsed >= path[frame + 1].ms) {
+        frame++;
+      }
+
+      const pos = path[frame];
+      drawRobotAt(pos.x, pos.y, pos.heading, robotSize);
+
+      if (frame >= path.length - 1 && elapsed >= path[frame].ms) {
+        animationRunning = false;
+      }
+    } else if (path.length > 0) {
+      const pos = path[frame] || { x: 0, y: 0, heading: 0 };
+      drawRobotAt(pos.x, pos.y, pos.heading, robotSize);
+    }
+
+    requestAnimationFrame(draw);
+  }
+
+  function drawRobotAt(xInches, yInches, headingDegrees, size) {
+    ctx.save();
+
+    const drawX = FIELD_SIZE / 2 + xInches * INCH_TO_PIXEL;
+    const drawY = FIELD_SIZE / 2 - yInches * INCH_TO_PIXEL;
+
+    const headingRadians = (headingDegrees % 360) * (Math.PI / 180);
+
+    ctx.translate(drawX, drawY);
+    ctx.rotate(-headingRadians); 
+    ctx.drawImage(robot, -size / 2, -size / 2, size, size);
+    ctx.restore();
+  }
+
+  hiddenInput.addEventListener('change', function () {
+    const file = hiddenInput.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function (e) {
+      try {
+        const json = JSON.parse(e.target.result);
+        path = extractPathFromJson(json);
+        frame = 0;
+        animationRunning = true;
+        animationStartTime = null;
+        replayBtn.disabled = false;
+      } catch (err) {
+        alert("Invalid JSON file.");
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  replayBtn.addEventListener('click', () => {
+    if (path.length > 0) {
+      frame = 0;
+      animationRunning = true;
+      animationStartTime = null;
+    }
+  });
+
+  function extractPathFromJson(json) {
+    if (!Array.isArray(json)) {
+      throw new Error("JSON must be an array.");
+    }
+
+    return json.map(point => {
+      if (typeof point.x !== "number" || typeof point.y !== "number" || typeof point.ms !== "number") {
+        throw new Error("Each point must have numeric x, y, and ms.");
+      }
+
+      return {
+        x: point.x, 
+        y: point.y,
+        heading: point.heading || 0,
+        ms: point.ms
+      };
+    });
+  }
+
+  init();
+</script>
+</body>
+</html>
+

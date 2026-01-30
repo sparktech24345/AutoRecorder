@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>PathGenerator + FTC Visualiser</title>
+  <link rel="stylesheet" href="pathGeneratorStyle.css">
+</head>
+<body>
+  <h1>P<span style="color:red">a</span>thGenerator + Visualiser</h1>
+
+  <div class="container">
+    <!-- LEFT PANEL -->
+    <div class="panel left">
+      <p>// Upload .json file</p>
+      <input type="file" class="hidden-file-input" style="display:none" accept=".json" />
+      <button type="button" class="uploadButton" onclick="UploadJSON()" title="Upload JSON file">
+        <img src="Upload.png" alt="Upload Icon">
+      </button>
+      <p>// Generated Java code</p>
+      <pre id="GeneratedCode"></pre>
+      <button class="copyButton" onclick="copyText()">Copy</button>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div class="panel right">
+      <p>// Path visualization</p>
+      <canvas id="field" width="720" height="720"></canvas>
+      <div style="margin-top:1rem;">
+        <button id="replayBtn" class="uploadButton">Replay</button>
+        <input type="range" id="progressBar" min="0" max="100" value="0" style="width:80%;">
+      </div>
+    </div>
+  </div>
+
+  <script src = "pathGeneratorScript.js"></script>
+</body>
+</html>
